@@ -184,6 +184,7 @@ form label {
 form input[type=text],
 form input[type=email],
 form input[type=password],
+form input[type=date],
 form input[type=datetime-local],
 form input[type=url],
 form input[type=number],
@@ -569,6 +570,36 @@ form textarea:focus-visible {
     line-height: 1.55;
 }
 
+.iq-row-detail {
+    padding: 16px 0 0;
+    border-top: 1px solid var(--iq-rule-faint);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.iq-row-detail p { margin: 0 0 4px 0; }
+.iq-row-detail label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.iq-row-detail input[type=checkbox] {
+    width: 20px;
+    height: 20px;
+}
+.iq-row-detail__pair {
+    display: flex;
+    gap: 16px;
+}
+.iq-row-detail__pair > * {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .iq-row-detail__pair { flex-direction: column; }
+}
+
 /* --- Outcome radio group ------------------------------------- */
 
 .iq-outcome {
@@ -693,6 +724,10 @@ form textarea:focus-visible {
     justify-content: space-between;
     align-items: flex-start;
     gap: 16px;
+}
+.iq-chip-group {
+    display: flex;
+    gap: 8px;
 }
 .iq-violation__comment { margin: 8px 0 16px 0; }
 .iq-violation__label {

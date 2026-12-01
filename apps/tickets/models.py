@@ -91,6 +91,15 @@ class Ticket(models.Model):
             self.status == Ticket.Status.OPEN and self.deadline < timezone.localdate()
         )
 
+    @property
+    def severity(self):
+        return self.inspection_result.severity
+
+    @property
+    def is_critical(self):
+        """Templates compare through this predicate to avoid magic strings."""
+        return self.severity == InspectionResult.Severity.CRITICAL
+
 
 class EvidenceManager(models.Manager):
     def visible_to(self, user):

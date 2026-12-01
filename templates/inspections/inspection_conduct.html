@@ -83,27 +83,49 @@
             {% endfor %}
         </div>
 
-        <div>
-            <span>Comments: </span>
-            {{ form.comment }}
+        <div class="iq-row-detail">
+            <div class="iq-row-detail__pair">
+                <div>
+                    <p><span class="iq-mono">Severity</span></p>
+                    {{ form.severity }}
+                    {% for error in form.severity.errors %}
+                        <p class="text-danger">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                <div>
+                    <p><span class="iq-mono">Resolution deadline</span></p>
+                    {{ form.deadline }}
+                    {% for error in form.deadline.errors %}
+                        <p class="text-danger">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            </div>
 
-            {% for error in form.comment.errors %}
-                <p class="text-danger">{{ error }}</p>
-            {% endfor %}
+            <div>
+                <label>
+                    {{ form.corrected_on_site }}
+                    <span class="iq-mono">Corrected on site</span>
+                </label>
+                {% for error in form.corrected_on_site.errors %}
+                    <p class="text-danger">{{ error }}</p>
+                {% endfor %}
+            </div>
 
+            <div>
+                <p><span class="iq-mono">Comments</span></p>
+                {{ form.comment }}
+                {% for error in form.comment.errors %}
+                    <p class="text-danger">{{ error }}</p>
+                {% endfor %}
+            </div>
 
-            <p>Image Upload: </p>
-            {{ form.photo }}
-
-            {% for error in form.photo.errors %}
-                <p class="text-danger">{{ error }}</p>
-            {% endfor %}
-
-            <p>Resolution Deadline: </p>
-            {{ form.deadline }}
-            {% for error in form.deadline.errors %}
-                <p class="text-danger">{{ error }}</p>
-            {% endfor %}
+            <div>
+                <p><span class="iq-mono">Image upload</span></p>
+                {{ form.photo }}
+                {% for error in form.photo.errors %}
+                    <p class="text-danger">{{ error }}</p>
+                {% endfor %}
+            </div>
         </div>
     </article>
     {% endfor %}

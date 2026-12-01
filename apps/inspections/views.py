@@ -126,9 +126,16 @@ class InspectionConductView(LoginRequiredMixin, InspectorRequiredMixin, View):
                     comment=form.cleaned_data["comment"],
                     photo=form.cleaned_data["photo"],
                     deadline=form.cleaned_data["deadline"],
+                    severity=form.cleaned_data["severity"],
+                    corrected_on_site=form.cleaned_data["corrected_on_site"],
                 )
 
-                if result.outcome == InspectionResult.Outcome.FAIL:
+                # US-16: a FAIL corrected on the visit stays on the record
+                # but issues no ticket — nothing is outstanding to track.
+                if (
+                    result.outcome == InspectionResult.Outcome.FAIL
+                    and not result.corrected_on_site
+                ):
                     Ticket.objects.create(
                         inspection=inspection,
                         inspection_result=result,

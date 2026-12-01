@@ -31,11 +31,18 @@
                 </a>
             </h3>
 
-            <span class="iq-chip
-                {% if ticket.is_overdue %}iq-chip--stamp{% endif %}">
-                {{ ticket.get_status_display }}
-                {% if ticket.is_overdue %} · Overdue{% endif %}
-            </span>
+            <div class="iq-chip-group">
+                {% if ticket.severity %}
+                    <span class="iq-chip{% if ticket.is_critical %} iq-chip--stamp{% endif %}">
+                        {{ ticket.inspection_result.get_severity_display }}
+                    </span>
+                {% endif %}
+                <span class="iq-chip
+                    {% if ticket.is_overdue %}iq-chip--stamp{% endif %}">
+                    {{ ticket.get_status_display }}
+                    {% if ticket.is_overdue %} · Overdue{% endif %}
+                </span>
+            </div>
         </div>
 
         <p class="iq-ticket__description">

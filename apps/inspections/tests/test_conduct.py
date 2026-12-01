@@ -50,8 +50,17 @@ def _formset_post_data(
     comments=None,
     include_photos=True,
     include_deadlines=True,
+    severity="NON_CRITICAL",
+    corrected_on_site=False,
 ):
-    """Build POST data for the InspectionResult formset."""
+    """Build POST data for the InspectionResult formset.
+
+    FAIL rows auto-carry severity (default NON_CRITICAL) so existing
+    FAIL tests stay failing on their own asserted error, not on a
+    missing severity. ``corrected_on_site`` is sent only when True —
+    an unchecked HTML checkbox sends no key, so the helper mirrors
+    that for a faithful POST shape.
+    """
     deadline = timezone.localdate() + timedelta(days=14)
 
     data = {
@@ -82,6 +91,11 @@ def _formset_post_data(
 
             if include_deadlines:
                 data[f"form-{i}-deadline"] = deadline.strftime("%Y-%m-%d")
+
+            data[f"form-{i}-severity"] = severity
+
+            if corrected_on_site:
+                data[f"form-{i}-corrected_on_site"] = "on"
 
     return data
 
@@ -690,24 +704,29 @@ def test_ac09_02_no_tickets_created_without_failures(
 
 
 @pytest.mark.django_db
-def test_ac09_03_failed_item_without_deadline_rejected(
+def test_ac09_03_failed_item_without_severity_rejected(
     logged_in_inspector,
     scheduled_inspection,
     checklist_items,
 ):
     """
-    AC 9.3 Submission rejected when failures exist and no deadline is given
-    Given an inspector has completed an inspection with at least one failed item
-    When the inspector submits the inspection with the deadline field left empty
-    Then the system does not complete the inspection and displays an error message stating a deadline is required
+    AC 9.3 (rewritten) Submission rejected when a failed item has no severity
 
+    Given an inspector has marked a checklist item as fail
+    When the inspector submits the inspection with no severity on that item
+    Then the system does not save the inspection and displays an error on
+      the severity field
+
+    See docs/design-notes.md "US-19" — a missing deadline is no longer an
+    error, because the form derives a deadline from severity when the
+    inspector did not supply one. Severity itself becomes the gate.
     """
     outcomes = ["PASS"] * len(checklist_items)
     outcomes[0] = "FAIL"
 
     data = _formset_post_data(outcomes)
 
-    data.pop("form-0-deadline")
+    data.pop("form-0-severity")
 
     response = logged_in_inspector.post(
         _conduct_url(scheduled_inspection),
@@ -718,7 +737,7 @@ def test_ac09_03_failed_item_without_deadline_rejected(
 
     formset = response.context["formset"]
 
-    assert "deadline" in formset.forms[0].errors
+    assert "severity" in formset.forms[0].errors
 
     assert InspectionResult.objects.filter(
         inspection=scheduled_inspection
@@ -838,4 +857,361 @@ def test_ac09_05_duplicate_inspection_submission_rejected(
     scheduled_inspection.refresh_from_db()
 
     assert scheduled_inspection.status == Inspection.Status.IN_PROGRESS
+
+
+# code for story 16 (corrected on site)
+@pytest.mark.django_db
+def test_ac16_01_corrected_on_site_failure_creates_no_ticket(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+):
+    """
+    AC 16.1 Corrected-on-site failure saves without a ticket
+
+    Given an inspector marks a checklist item as fail, flags it as
+      corrected on site, and supplies a comment, a photo and a severity
+    When the inspector saves the inspection
+    Then the system stores the result with outcome FAIL and
+      corrected_on_site True, and no ticket is created against that item
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+    outcomes[0] = "FAIL"
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(outcomes, corrected_on_site=True),
+    )
+
+    assert response.status_code == 302
+
+    result = InspectionResult.objects.get(
+        inspection=scheduled_inspection,
+        checklist_item=checklist_items[0],
+    )
+    assert result.outcome == InspectionResult.Outcome.FAIL
+    assert result.corrected_on_site is True
+
+    assert Ticket.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_ac16_02_uncorrected_failure_still_creates_ticket(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+):
+    """
+    AC 16.2 Uncorrected failure still creates a ticket
+
+    Given the same FAIL payload as AC 16.1 but without the
+      corrected-on-site flag
+    When the inspector saves the inspection
+    Then exactly one ticket is created and its inspection_result is
+      that row — proving the ticket-less behaviour in 16.1 is caused
+      by the corrected-on-site flag, not by an unrelated change to
+      the conduct view
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+    outcomes[0] = "FAIL"
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(outcomes),
+    )
+
+    assert response.status_code == 302
+
+    result = InspectionResult.objects.get(
+        inspection=scheduled_inspection,
+        checklist_item=checklist_items[0],
+    )
+
+    tickets = Ticket.objects.filter(inspection=scheduled_inspection)
+    assert tickets.count() == 1
+    assert tickets.first().inspection_result == result
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "missing_field, build_kwargs",
+    [
+        ("comment", {"comments": {0: ""}}),
+        ("photo", {"include_photos": False}),
+    ],
+)
+def test_ac16_03_corrected_on_site_still_requires_comment_and_photo(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+    missing_field,
+    build_kwargs,
+):
+    """
+    AC 16.3 Corrected-on-site still requires comment and photo
+
+    Given an inspector marks a checklist item as fail and flags it as
+      corrected on site but leaves the comment (or the photo) empty
+    When the inspector saves the inspection
+    Then the system does not save and displays an error on the missing
+      field — the corrected-on-site flag does not short-circuit the
+      documentation requirements
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+    outcomes[0] = "FAIL"
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(
+            outcomes,
+            corrected_on_site=True,
+            **build_kwargs,
+        ),
+    )
+
+    assert response.status_code == 200
+
+    formset = response.context["formset"]
+    assert missing_field in formset.forms[0].errors
+
+    assert InspectionResult.objects.filter(
+        inspection=scheduled_inspection
+    ).count() == 0
+
+
+@pytest.mark.django_db
+def test_ac16_04_corrected_on_site_discards_supplied_deadline(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+):
+    """
+    AC 16.4 Corrected-on-site discards any supplied deadline
+
+    Given an inspector marks a checklist item as fail, flags it as
+      corrected on site, and supplies a future deadline anyway
+    When the inspector saves the inspection
+    Then the saved result's deadline is null — a corrected-on-site
+      item has nothing outstanding to be chased for
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+    outcomes[0] = "FAIL"
+    # _formset_post_data's default already includes a +14-day deadline.
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(outcomes, corrected_on_site=True),
+    )
+
+    assert response.status_code == 302
+
+    result = InspectionResult.objects.get(
+        inspection=scheduled_inspection,
+        checklist_item=checklist_items[0],
+    )
+    assert result.corrected_on_site is True
+    assert result.deadline is None
+
+
+# code for story 18 (severity classification)
+@pytest.mark.django_db
+def test_ac18_01_critical_severity_recorded(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+):
+    """
+    AC 18.1 Critical severity recorded on a failed item
+
+    Given an inspector marks a checklist item as fail with severity
+      critical
+    When the inspector saves the inspection
+    Then the saved result carries severity critical
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+    outcomes[0] = "FAIL"
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(outcomes, severity="CRITICAL"),
+    )
+
+    assert response.status_code == 302
+
+    result = InspectionResult.objects.get(
+        inspection=scheduled_inspection,
+        checklist_item=checklist_items[0],
+    )
+    assert result.severity == InspectionResult.Severity.CRITICAL
+
+
+@pytest.mark.django_db
+def test_ac18_02_non_critical_severity_recorded(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+):
+    """
+    AC 18.2 Non-critical severity recorded on a failed item
+
+    Given an inspector marks a checklist item as fail with severity
+      non-critical
+    When the inspector saves the inspection
+    Then the saved result carries severity non-critical
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+    outcomes[0] = "FAIL"
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(outcomes, severity="NON_CRITICAL"),
+    )
+
+    assert response.status_code == 302
+
+    result = InspectionResult.objects.get(
+        inspection=scheduled_inspection,
+        checklist_item=checklist_items[0],
+    )
+    assert result.severity == InspectionResult.Severity.NON_CRITICAL
+
+
+@pytest.mark.django_db
+def test_ac18_03_passed_item_has_no_severity(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+):
+    """
+    AC 18.3 Passed items carry no severity
+
+    Given an inspector marks every checklist item as pass
+    When the inspector saves the inspection
+    Then every saved result has severity "" — severity classification
+      applies only to failures
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(outcomes),
+    )
+
+    assert response.status_code == 302
+
+    results = InspectionResult.objects.filter(inspection=scheduled_inspection)
+    assert results.count() == len(checklist_items)
+    assert all(r.severity == "" for r in results)
+
+
+# code for story 19 (deadline suggested from severity)
+@pytest.mark.django_db
+def test_ac19_01_critical_failure_deadline_defaults_to_three_days(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+):
+    """
+    AC 19.1 Critical severity defaults the deadline to three days out
+
+    Given an inspector marks a checklist item as fail with severity
+      critical and does not supply a deadline
+    When the inspector saves the inspection
+    Then the saved result's deadline is three calendar days from today
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+    outcomes[0] = "FAIL"
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(
+            outcomes,
+            severity="CRITICAL",
+            include_deadlines=False,
+        ),
+    )
+
+    assert response.status_code == 302
+
+    result = InspectionResult.objects.get(
+        inspection=scheduled_inspection,
+        checklist_item=checklist_items[0],
+    )
+    assert result.deadline == timezone.localdate() + timedelta(days=3)
+
+
+@pytest.mark.django_db
+def test_ac19_02_non_critical_failure_deadline_defaults_to_fourteen_days(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+):
+    """
+    AC 19.2 Non-critical severity defaults the deadline to fourteen days out
+
+    Given an inspector marks a checklist item as fail with severity
+      non-critical and does not supply a deadline
+    When the inspector saves the inspection
+    Then the saved result's deadline is fourteen calendar days from today
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+    outcomes[0] = "FAIL"
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(
+            outcomes,
+            severity="NON_CRITICAL",
+            include_deadlines=False,
+        ),
+    )
+
+    assert response.status_code == 302
+
+    result = InspectionResult.objects.get(
+        inspection=scheduled_inspection,
+        checklist_item=checklist_items[0],
+    )
+    assert result.deadline == timezone.localdate() + timedelta(days=14)
+
+
+@pytest.mark.django_db
+def test_ac19_03_supplied_deadline_is_not_overwritten(
+    logged_in_inspector,
+    scheduled_inspection,
+    checklist_items,
+):
+    """
+    AC 19.3 A supplied deadline is not overwritten by the severity default
+
+    Given an inspector marks a checklist item as fail with severity
+      critical and explicitly supplies a deadline thirty days from today
+    When the inspector saves the inspection
+    Then the saved result's deadline is that supplied date, not the
+      severity-derived three-day default
+    """
+    outcomes = ["PASS"] * len(checklist_items)
+    outcomes[0] = "FAIL"
+
+    explicit_deadline = timezone.localdate() + timedelta(days=30)
+
+    data = _formset_post_data(
+        outcomes,
+        severity="CRITICAL",
+        include_deadlines=False,
+    )
+    data["form-0-deadline"] = explicit_deadline.strftime("%Y-%m-%d")
+
+    response = logged_in_inspector.post(
+        _conduct_url(scheduled_inspection),
+        data=data,
+    )
+
+    assert response.status_code == 302
+
+    result = InspectionResult.objects.get(
+        inspection=scheduled_inspection,
+        checklist_item=checklist_items[0],
+    )
+    assert result.deadline == explicit_deadline
 

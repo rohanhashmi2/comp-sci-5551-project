@@ -901,9 +901,11 @@ One-line reference. If none of these fits what you're building, add a new one in
 | `.iq-messages`       | Wrapper around Django's flash messages inside `base.html`'s `{% block messages %}`. Holds Bootstrap `.alert` entries whenever a view sets `messages.success` / `messages.error` / `messages.info`. Renders above page content. |
 | `.iq-row-card`       | A single row on the conduct form. Modifiers: `.iq-row-card--error` (thick stamp left border + row-top strip), `.iq-row-card--recorded` (title muted, standard details collapsed). |
 | `.iq-row-code` / `.iq-row-title` / `.iq-row-standard` | Parts of a `.iq-row-card` that also surface standalone on the ticket detail page's violation header and in the review queue row. `.iq-row-code` is the mono-uppercase checklist code (e.g. `FS-01`); `.iq-row-title` is the human-readable title alongside it; `.iq-row-standard` wraps the `<details>` "Show standard" disclosure with the standard's full text. |
+| `.iq-row-detail`     | Wrapper around the FAIL-conditional form controls inside a `.iq-row-card` on the conduct form — severity, corrected-on-site, comment, photo, deadline. 16 px top padding and a 1 px `--iq-rule-faint` top border; no horizontal padding, so the controls stay flush-left with the row heading above them. |
 | `.iq-outcome-btn`    | The three outcome buttons inside `.iq-outcome`. Variants `--pass` / `--fail` / `--na` style the checked state. |
 | `.iq-deadline`       | Bordered block titled "DEADLINE" with a serif date inside. **The only place in the product a date renders in serif.** See §14.5 for use. |
 | `.iq-chip`           | Inline mono-uppercase status label. Modifier `.iq-chip--stamp` for stamp colour. See §14.5 for rules. |
+| `.iq-chip-group`     | Flex wrapper holding two or more `.iq-chip` elements side by side with a consistent 8 px gap. Used on the right-hand side of the ticket detail's `.iq-violation__head` and the owner ticket list's `.iq-ticket__head`, each of which carries a severity chip alongside a status chip. |
 | `.iq-section-title`  | A section heading styled as uppercase mono with a 2px rule beneath it. For subsidiary sections on a page. |
 | `.iq-form-column`    | Form-only pages (login, register, add store, schedule inspection, submit inspection). 480px max-width, flush-left. |
 | `.iq-violations` / `.iq-violation` | The `<ol>` of failed items on the ticket detail page (Story 11). Each `<li>` carries code, title, a resolved/unresolved chip, the inspector's comment and photo. Rule-separated, not carded. |
@@ -942,7 +944,7 @@ Both extensions live **inside** each row's `.iq-row-card`, **below** the `.iq-ou
 
 - The comment field and photo input show up **only when the row's outcome is FAIL**. For Story 7 you can gate this at template level (`{% if form.outcome.value == "FAIL" %}`) — no JavaScript required.
 - Required-on-FAIL errors use the same `.iq-row-card--error` / `.iq-row-error-strip` machinery that already exists for AC 6.3. Add the error code to the form's `clean()` so a specific error label can be shown.
-- Add a `.iq-row-detail` class to the stylesheet when you ship this, matching the row's internal spacing (16px padding, 1px `--iq-rule-faint` top border).
+- Add a `.iq-row-detail` class to the stylesheet when you ship this, matching the row's internal spacing (16px top padding, 1px `--iq-rule-faint` top border). Horizontal padding is deliberately omitted so the detail fields align flush-left with the row heading and outcome buttons above them.
 - Form `<form method="post" enctype="multipart/form-data" ...>` on the conduct template once a file input exists (Story 8). Don't add `enctype` until it does.
 
 **Story 11 — ticket detail with `.iq-deadline`**
@@ -963,7 +965,7 @@ Markup pattern:
 
 **Stories 10–13 — status chips with `.iq-chip`**
 
-Use for inline status labels in list rows and tables (ticket list, evidence review queue):
+Use for inline status labels in list rows and tables (ticket list, evidence review queue) and for violation severity on the owner ticket list and ticket detail — `--stamp` on a critical severity (a consequence per §14.1), plain on a non-critical one:
 
 ```html
 <span class="iq-chip">Pending</span>
