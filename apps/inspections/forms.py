@@ -1,8 +1,10 @@
+from datetime import timedelta
+
 from django import forms
 from django.forms.models import BaseModelFormSet
 from django.utils import timezone
 
-from .models import Inspection, InspectionResult
+from .models import DEADLINE_DAYS_BY_SEVERITY, Inspection, InspectionResult
 
 
 class InspectionScheduleForm(forms.ModelForm):
@@ -66,7 +68,7 @@ class InspectionResultForm(forms.ModelForm):
     )
 
     comment = forms.CharField(
-        widget=forms.Textarea,
+        widget=forms.Textarea(attrs={"rows": 4}),
         required=False,
     )
 
@@ -76,19 +78,41 @@ class InspectionResultForm(forms.ModelForm):
         widget=forms.DateInput(attrs={"type": "date"}), required=False
     )
 
+    severity = forms.ChoiceField(
+        choices=[("", "—")] + InspectionResult.Severity.choices,
+        required=False,
+        widget=forms.Select,
+    )
+
+    corrected_on_site = forms.BooleanField(required=False)
+
     class Meta:
         model = InspectionResult
-        fields = ["outcome", "comment", "photo", "deadline"]
+        fields = [
+            "outcome",
+            "comment",
+            "photo",
+            "deadline",
+            "severity",
+            "corrected_on_site",
+        ]
 
     def clean(self):
         cleaned_data = super().clean()
 
         outcome = cleaned_data.get("outcome")
+        severity = cleaned_data.get("severity")
+        corrected_on_site = cleaned_data.get("corrected_on_site")
         comment = (cleaned_data.get("comment") or "").strip()
         photo = cleaned_data.get("photo")
         deadline = cleaned_data.get("deadline")
 
         if outcome == InspectionResult.Outcome.FAIL:
+
+            if not severity:
+                self.add_error(
+                    "severity", "A severity is required when an item fails."
+                )
 
             if not comment:
                 self.add_error("comment", "A comment is required when an item fails.")
@@ -100,14 +124,22 @@ class InspectionResultForm(forms.ModelForm):
             if not photo:
                 self.add_error("photo", "A photo is required when an item fails.")
 
-            if deadline:
-                if deadline <= timezone.localdate():
+            if corrected_on_site:
+                # US-16: the violation was fixed during the visit, so
+                # there is nothing outstanding to have a deadline for.
+                # Discard any deadline the inspector supplied.
+                cleaned_data["deadline"] = None
+            else:
+                if deadline and deadline <= timezone.localdate():
                     self.add_error(
                         "deadline", "Deadline must be scheduled in the future."
                     )
-
-            if not deadline:
-                self.add_error("deadline", "A deadline is required when an item fails.")
+                elif not deadline and severity:
+                    # US-19: derive the deadline from severity when the
+                    # inspector did not supply one.
+                    cleaned_data["deadline"] = timezone.localdate() + timedelta(
+                        days=DEADLINE_DAYS_BY_SEVERITY[severity]
+                    )
 
         return cleaned_data
 

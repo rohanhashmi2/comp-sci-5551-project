@@ -105,6 +105,10 @@ class InspectionResult(models.Model):
         FAIL = "FAIL", "Fail"
         NOT_APPLICABLE = "NOT_APPLICABLE", "Not applicable"
 
+    class Severity(models.TextChoices):
+        CRITICAL = "CRITICAL", "Critical"
+        NON_CRITICAL = "NON_CRITICAL", "Non-critical"
+
     inspection = models.ForeignKey(
         Inspection,
         on_delete=models.CASCADE,
@@ -120,6 +124,8 @@ class InspectionResult(models.Model):
     photo = models.ImageField(null=True, blank=True, upload_to="results/%Y/%m/")
     created_at = models.DateTimeField(auto_now_add=True)
     deadline = models.DateField(null=True, blank=True)
+    severity = models.CharField(max_length=16, choices=Severity.choices, blank=True)
+    corrected_on_site = models.BooleanField(default=False)
 
     objects = InspectionResultManager()
 
@@ -133,7 +139,21 @@ class InspectionResult(models.Model):
                 condition=models.Q(outcome__in=["PASS", "FAIL", "NOT_APPLICABLE"]),
                 name="result_outcome_valid",
             ),
+            models.CheckConstraint(
+                condition=models.Q(severity__in=["", "CRITICAL", "NON_CRITICAL"]),
+                name="result_severity_valid",
+            ),
         ]
 
     def __str__(self):
         return f"{self.checklist_item.code}: {self.get_outcome_display()}"
+
+
+# Severity-to-deadline-days map for US-19. Read from
+# InspectionResultForm.clean() when a FAIL row has a severity but no
+# deadline supplied. Kept here, immediately alongside the Severity
+# choices it keys on, so the two move together.
+DEADLINE_DAYS_BY_SEVERITY = {
+    InspectionResult.Severity.CRITICAL: 3,
+    InspectionResult.Severity.NON_CRITICAL: 14,
+}

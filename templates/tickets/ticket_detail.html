@@ -40,11 +40,18 @@
             <span class="iq-row-code">{{ item.code }}</span>
             <h2 class="iq-row-title">{{ item.title }}</h2>
         </div>
-        {% if ticket.status == "RESOLVED" %}
-            <span class="iq-chip">✓ Resolved</span>
-        {% elif ticket.status == "OPEN" %}
-            <span class="iq-chip iq-chip--stamp">✕ Unresolved</span>
-        {% endif %}
+        <div class="iq-chip-group">
+            {% if ticket.severity %}
+                <span class="iq-chip{% if ticket.is_critical %} iq-chip--stamp{% endif %}">
+                    {{ ticket.inspection_result.get_severity_display }}
+                </span>
+            {% endif %}
+            {% if ticket.status == "RESOLVED" %}
+                <span class="iq-chip">✓ Resolved</span>
+            {% elif ticket.status == "OPEN" %}
+                <span class="iq-chip iq-chip--stamp">✕ Unresolved</span>
+            {% endif %}
+        </div>
     </div>
 
     <p class="iq-violation__comment">{{ result.comment|linebreaksbr }}</p>

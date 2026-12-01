@@ -142,6 +142,7 @@ def test_conducted_failure_opens_as_ticket_detail(client, inspector, owner, item
     data["form-0-comment"] = "Walk-in cooler at 48°F."
     data["form-0-photo"] = make_image("cooler.png")
     data["form-0-deadline"] = deadline.strftime("%Y-%m-%d")
+    data["form-0-severity"] = "NON_CRITICAL"
 
     client.force_login(inspector)
     client.post(reverse("inspections:conduct", args=[inspection.pk]), data=data)
@@ -211,3 +212,43 @@ def test_rejected_evidence_separates_owner_note_from_inspector_reply(
     owner_note_start = content.index("ok fixed")
     reply_body_start = content.index("Photo does not show the thermometer reading.")
     assert owner_note_start < reply_start < reply_body_start
+
+
+@pytest.mark.django_db
+def test_ac18_04_severity_shown_on_ticket_detail(logged_in_owner, ticket):
+    """
+    AC 18.4 Severity shown on ticket detail
+
+    Given an inspector has issued a ticket from a critical failure
+    When the store owner opens that ticket
+    Then the critical severity label appears on the detail page
+
+    ``make_inspection`` in tests/helpers.py does not currently set a
+    severity; set it directly on the inspection result rather than
+    editing the shared helper.
+    """
+    ticket.inspection_result.severity = InspectionResult.Severity.CRITICAL
+    ticket.inspection_result.save(update_fields=["severity"])
+
+    response = logged_in_owner.get(_detail_url(ticket))
+
+    assert response.status_code == 200
+    assert InspectionResult.Severity.CRITICAL.label in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_ac18_05_severity_shown_on_owner_ticket_list(logged_in_owner, ticket):
+    """
+    AC 18.5 Severity shown on owner ticket list
+
+    Given an inspector has issued a ticket from a critical failure
+    When the store owner opens their ticket list
+    Then the critical severity label appears on that row
+    """
+    ticket.inspection_result.severity = InspectionResult.Severity.CRITICAL
+    ticket.inspection_result.save(update_fields=["severity"])
+
+    response = logged_in_owner.get(reverse("tickets:owner_ticket_list"))
+
+    assert response.status_code == 200
+    assert InspectionResult.Severity.CRITICAL.label in response.content.decode()
