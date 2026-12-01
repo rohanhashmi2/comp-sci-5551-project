@@ -2,6 +2,7 @@ import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.db import IntegrityError
 
+from apps.inspections.models import InspectionResult
 from apps.tickets.models import Evidence, Ticket
 
 from .helpers import make_image
@@ -65,3 +66,16 @@ def test_evidence_rejection_requires_comment_at_db_level(ticket, owner):
     """The DB rejects a REJECTED evidence row with an empty comment."""
     with pytest.raises(IntegrityError):
         _evidence(ticket, owner, Evidence.ReviewStatus.REJECTED, "")
+
+
+@pytest.mark.django_db
+def test_ticket_severity_proxies_inspection_result(ticket):
+    ticket.inspection_result.severity = InspectionResult.Severity.CRITICAL
+    ticket.inspection_result.save(update_fields=["severity"])
+    assert ticket.severity == InspectionResult.Severity.CRITICAL
+    assert ticket.is_critical is True
+
+    ticket.inspection_result.severity = InspectionResult.Severity.NON_CRITICAL
+    ticket.inspection_result.save(update_fields=["severity"])
+    assert ticket.severity == InspectionResult.Severity.NON_CRITICAL
+    assert ticket.is_critical is False

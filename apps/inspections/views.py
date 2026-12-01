@@ -9,6 +9,7 @@ from django.views import View
 from django.views.generic import CreateView
 
 from apps.common.mixins import InspectorRequiredMixin
+from apps.tickets.models import Ticket
 
 from . import transitions
 from .forms import (
@@ -19,7 +20,6 @@ from .forms import (
     ReinspectionScheduleForm,
 )
 from .models import ChecklistItem, Inspection, InspectionResult
-from apps.tickets.models import Ticket
 
 
 class InspectionCreateView(LoginRequiredMixin, InspectorRequiredMixin, CreateView):

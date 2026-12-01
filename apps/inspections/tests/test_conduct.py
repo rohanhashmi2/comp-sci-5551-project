@@ -26,7 +26,6 @@ def _make_image(name="photo.png"):
     return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
 
 
-
 def _make_oversized_image():
     """Create a valid PNG upload exceeding the 5 MB limit."""
     buffer = io.BytesIO()
@@ -34,9 +33,8 @@ def _make_oversized_image():
 
     image_content = buffer.getvalue()
 
-    oversized_content = (
-        image_content
-        + b"\x00" * (5 * 1024 * 1024 + 1 - len(image_content))
+    oversized_content = image_content + b"\x00" * (
+        5 * 1024 * 1024 + 1 - len(image_content)
     )
 
     return SimpleUploadedFile(
@@ -44,6 +42,7 @@ def _make_oversized_image():
         oversized_content,
         content_type="image/png",
     )
+
 
 def _formset_post_data(
     outcomes,
@@ -85,9 +84,7 @@ def _formset_post_data(
             data[f"form-{i}-comment"] = comment
 
             if include_photos:
-                data[f"form-{i}-photo"] = _make_image(
-                    f"item-{i + 1}.png"
-                )
+                data[f"form-{i}-photo"] = _make_image(f"item-{i + 1}.png")
 
             if include_deadlines:
                 data[f"form-{i}-deadline"] = deadline.strftime("%Y-%m-%d")
@@ -335,7 +332,9 @@ def test_ac06_05_owner_cannot_open_conduct_form(
     scheduled_inspection.refresh_from_db()
     assert scheduled_inspection.status == Inspection.Status.SCHEDULED
 
+
 # code added for stories 7 and 8:
+
 
 @pytest.mark.django_db
 def test_ac07_01_comment_saved_on_failed_item(
@@ -358,13 +357,13 @@ def test_ac07_01_comment_saved_on_failed_item(
     comment = "Fire extinguisher is missing."
 
     response = logged_in_inspector.post(
-    _conduct_url(scheduled_inspection),
-    data=_formset_post_data(
-        outcomes,
-        comments={0: comment},
-    ),
-    follow=True,
-)
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(
+            outcomes,
+            comments={0: comment},
+        ),
+        follow=True,
+    )
 
     assert response.status_code == 200
     assert response.redirect_chain[-1][0] == INSPECTOR_DASHBOARD_URL
@@ -388,7 +387,8 @@ def test_ac07_02_failed_item_without_comment_rejected(
     AC 7.2 Save rejected when a failed item has no comment
     Given an inspector has marked a checklist item as fail
     When the inspector saves with the comment field for that item left empty
-    Then the system does not save the inspection and displays an error message stating a comment is required for failed items
+    Then the system does not save the inspection and displays an error
+      message stating a comment is required for failed items
     """
     outcomes = ["PASS"] * len(checklist_items)
     outcomes[0] = "FAIL"
@@ -407,9 +407,7 @@ def test_ac07_02_failed_item_without_comment_rejected(
 
     assert "comment" in formset.forms[0].errors
 
-    assert InspectionResult.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert InspectionResult.objects.filter(inspection=scheduled_inspection).count() == 0
 
     scheduled_inspection.refresh_from_db()
 
@@ -466,7 +464,8 @@ def test_ac08_01_photo_saved_on_failed_item(
     AC 8.1 Photo uploaded against a failed item
     Given an inspector has marked a checklist item as fail
     When the inspector attaches a valid image file to that item and saves
-    Then the system stores the image against that checklist result and the image is displayed when the result is viewed
+    Then the system stores the image against that checklist result and
+      the image is displayed when the result is viewed
     """
     outcomes = ["PASS"] * len(checklist_items)
     outcomes[0] = "FAIL"
@@ -489,7 +488,6 @@ def test_ac08_01_photo_saved_on_failed_item(
     assert result.photo.storage.exists(result.photo.name)
 
 
-
 @pytest.mark.django_db
 def test_ac08_02_failed_item_without_photo_rejected(
     logged_in_inspector,
@@ -500,7 +498,8 @@ def test_ac08_02_failed_item_without_photo_rejected(
     AC 8.2 Save rejected when a failed item has no photo
     Given an inspector has marked a checklist item as fail
     When the inspector saves with no file attached to that item
-    Then the system does not save the inspection and displays an error message stating a photo is required for failed items
+    Then the system does not save the inspection and displays an error
+      message stating a photo is required for failed items
 
     """
     outcomes = ["PASS"] * len(checklist_items)
@@ -520,9 +519,7 @@ def test_ac08_02_failed_item_without_photo_rejected(
 
     assert "photo" in formset.forms[0].errors
 
-    assert InspectionResult.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert InspectionResult.objects.filter(inspection=scheduled_inspection).count() == 0
 
     scheduled_inspection.refresh_from_db()
 
@@ -539,7 +536,8 @@ def test_ac08_03_non_image_file_upload_rejected(
     AC 8.3 Upload rejected for a file that is not an image
     Given an inspector has marked a checklist item as fail
     When the inspector attaches a file that is not an image and saves
-    Then the system does not save the inspection and displays an error message stating the file must be an image
+    Then the system does not save the inspection and displays an error
+      message stating the file must be an image
 
     """
     outcomes = ["PASS"] * len(checklist_items)
@@ -565,19 +563,13 @@ def test_ac08_03_non_image_file_upload_rejected(
 
     assert "photo" in formset.forms[0].errors
 
-    assert InspectionResult.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert InspectionResult.objects.filter(inspection=scheduled_inspection).count() == 0
 
-    assert Ticket.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert Ticket.objects.filter(inspection=scheduled_inspection).count() == 0
 
     scheduled_inspection.refresh_from_db()
 
     assert scheduled_inspection.status == Inspection.Status.SCHEDULED
-
-
 
 
 @pytest.mark.django_db
@@ -590,7 +582,8 @@ def test_ac08_04_oversized_photo_rejected(
     AC 8.4 Upload rejected for an oversized file
     Given an inspector has marked a checklist item as fail
     When the inspector attaches an image larger than the permitted size and saves
-    Then the system does not save the inspection and displays an error message stating the maximum permitted file size
+    Then the system does not save the inspection and displays an error
+      message stating the maximum permitted file size
     """
     outcomes = ["PASS"] * len(checklist_items)
     outcomes[0] = "FAIL"
@@ -610,13 +603,12 @@ def test_ac08_04_oversized_photo_rejected(
 
     assert "photo" in formset.forms[0].errors
 
-    assert InspectionResult.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert InspectionResult.objects.filter(inspection=scheduled_inspection).count() == 0
 
     scheduled_inspection.refresh_from_db()
 
     assert scheduled_inspection.status == Inspection.Status.SCHEDULED
+
 
 # code for story 9
 @pytest.mark.django_db
@@ -629,8 +621,10 @@ def test_ac09_01_ticket_created_for_each_failed_item(
     """
     AC 9.1 Tickets issued for each failed item
     Given an inspector has recorded an inspection with at least one failed item
-    When the inspector submits the checklist with a correction deadline on each failed item
-    Then the system creates one ticket per failed item, each carrying that item’s deadline
+    When the inspector submits the checklist with a correction deadline
+      on each failed item
+    Then the system creates one ticket per failed item, each carrying
+      that item’s deadline
 
     """
     outcomes = ["PASS"] * len(checklist_items)
@@ -639,10 +633,10 @@ def test_ac09_01_ticket_created_for_each_failed_item(
     outcomes[4] = "FAIL"
 
     response = logged_in_inspector.post(
-    _conduct_url(scheduled_inspection),
-    data=_formset_post_data(outcomes),
-    follow=True,
-)
+        _conduct_url(scheduled_inspection),
+        data=_formset_post_data(outcomes),
+        follow=True,
+    )
 
     assert response.status_code == 200
     assert response.redirect_chain[-1][0] == INSPECTOR_DASHBOARD_URL
@@ -676,7 +670,8 @@ def test_ac09_02_no_tickets_created_without_failures(
 ):
     """
     AC 9.2 No ticket issued when the inspection has no failures
-    Given an inspector has completed an inspection with every item marked pass or not applicable
+    Given an inspector has completed an inspection with every item
+      marked pass or not applicable
     When the inspector submits the inspection
     Then the system sets the inspection status to in_progress and no ticket is created
 
@@ -694,9 +689,7 @@ def test_ac09_02_no_tickets_created_without_failures(
         inspection=scheduled_inspection
     ).count() == len(checklist_items)
 
-    assert Ticket.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert Ticket.objects.filter(inspection=scheduled_inspection).count() == 0
 
     scheduled_inspection.refresh_from_db()
 
@@ -739,13 +732,9 @@ def test_ac09_03_failed_item_without_severity_rejected(
 
     assert "severity" in formset.forms[0].errors
 
-    assert InspectionResult.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert InspectionResult.objects.filter(inspection=scheduled_inspection).count() == 0
 
-    assert Ticket.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert Ticket.objects.filter(inspection=scheduled_inspection).count() == 0
 
     scheduled_inspection.refresh_from_db()
 
@@ -762,7 +751,8 @@ def test_ac09_04_past_deadline_rejected(
     AC 9.4 Submission rejected for a deadline in the past
     Given an inspector has completed an inspection with at least one failed item
     When the inspector submits the inspection with a deadline earlier than today
-    Then the system does not complete the inspection and displays an error message stating the deadline must be in the future
+    Then the system does not complete the inspection and displays an
+      error message stating the deadline must be in the future
 
     """
     outcomes = ["PASS"] * len(checklist_items)
@@ -785,13 +775,9 @@ def test_ac09_04_past_deadline_rejected(
 
     assert "deadline" in formset.forms[0].errors
 
-    assert InspectionResult.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert InspectionResult.objects.filter(inspection=scheduled_inspection).count() == 0
 
-    assert Ticket.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert Ticket.objects.filter(inspection=scheduled_inspection).count() == 0
 
     scheduled_inspection.refresh_from_db()
 
@@ -818,10 +804,10 @@ def test_ac09_05_duplicate_inspection_submission_rejected(
     url = _conduct_url(scheduled_inspection)
 
     first_response = logged_in_inspector.post(
-    url,
-    data=_formset_post_data(outcomes),
-    follow=True,
-)
+        url,
+        data=_formset_post_data(outcomes),
+        follow=True,
+    )
 
     assert first_response.status_code == 200
     assert first_response.redirect_chain[-1][0] == INSPECTOR_DASHBOARD_URL
@@ -846,13 +832,15 @@ def test_ac09_05_duplicate_inspection_submission_rejected(
     assert second_response.status_code == 200
     assert second_response.redirect_chain[-1][0] == INSPECTOR_DASHBOARD_URL
 
-    assert InspectionResult.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == original_result_count
+    assert (
+        InspectionResult.objects.filter(inspection=scheduled_inspection).count()
+        == original_result_count
+    )
 
-    assert Ticket.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == original_ticket_count
+    assert (
+        Ticket.objects.filter(inspection=scheduled_inspection).count()
+        == original_ticket_count
+    )
 
     scheduled_inspection.refresh_from_db()
 
@@ -974,9 +962,7 @@ def test_ac16_03_corrected_on_site_still_requires_comment_and_photo(
     formset = response.context["formset"]
     assert missing_field in formset.forms[0].errors
 
-    assert InspectionResult.objects.filter(
-        inspection=scheduled_inspection
-    ).count() == 0
+    assert InspectionResult.objects.filter(inspection=scheduled_inspection).count() == 0
 
 
 @pytest.mark.django_db
@@ -1214,4 +1200,3 @@ def test_ac19_03_supplied_deadline_is_not_overwritten(
         checklist_item=checklist_items[0],
     )
     assert result.deadline == explicit_deadline
-

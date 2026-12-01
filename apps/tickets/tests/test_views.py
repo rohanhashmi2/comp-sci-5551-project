@@ -1,4 +1,5 @@
 from datetime import timedelta
+
 import pytest
 from django.urls import reverse
 from django.utils import timezone
@@ -10,6 +11,7 @@ from apps.tickets.models import Ticket
 
 from .helpers import make_image
 
+
 @pytest.fixture
 def checklist_item(db):
     return ChecklistItem.objects.create(
@@ -17,6 +19,7 @@ def checklist_item(db):
         title="Fire safety",
         description="Check fire safety equipment.",
     )
+
 
 def _create_ticket(owner, checklist_item, inspector, title="Failed inspection item"):
     """Create a ticket belonging to a particular store owner."""
@@ -50,6 +53,7 @@ def _create_ticket(owner, checklist_item, inspector, title="Failed inspection it
         description=result.comment,
     )
 
+
 @pytest.mark.django_db
 def test_ac10_01_owner_can_view_ticket_list(
     logged_in_owner,
@@ -70,9 +74,7 @@ def test_ac10_01_owner_can_view_ticket_list(
         title="Fire extinguisher missing",
     )
 
-    response = logged_in_owner.get(
-        reverse("tickets:owner_ticket_list")
-    )
+    response = logged_in_owner.get(reverse("tickets:owner_ticket_list"))
 
     assert response.status_code == 200
 
@@ -87,6 +89,7 @@ def test_ac10_01_owner_can_view_ticket_list(
     assert ticket.get_status_display() in content
     assert "No open tickets." not in content
 
+
 @pytest.mark.django_db
 def test_ac10_02_owner_cannot_see_other_owners_tickets(
     logged_in_owner,
@@ -97,7 +100,8 @@ def test_ac10_02_owner_cannot_see_other_owners_tickets(
 ):
     """
     AC 10.2 Ticket list excludes another owner's tickets
-    Given a store owner is logged in and a ticket has been issued against a store belonging to a different owner
+    Given a store owner is logged in and a ticket has been issued
+      against a store belonging to a different owner
     When the store owner opens the ticket list
     Then that ticket is not listed
     """
@@ -115,9 +119,7 @@ def test_ac10_02_owner_cannot_see_other_owners_tickets(
         title="Another owner's violation",
     )
 
-    response = logged_in_owner.get(
-        reverse("tickets:owner_ticket_list")
-    )
+    response = logged_in_owner.get(reverse("tickets:owner_ticket_list"))
 
     assert response.status_code == 200
 
@@ -145,9 +147,7 @@ def test_ac10_03_owner_with_no_tickets_sees_empty_list(
     When the store owner opens the ticket list
     Then the system displays a message stating no tickets have been issued
     """
-    response = logged_in_owner.get(
-        reverse("tickets:owner_ticket_list")
-    )
+    response = logged_in_owner.get(reverse("tickets:owner_ticket_list"))
 
     assert response.status_code == 200
     assert len(response.context["tickets"]) == 0

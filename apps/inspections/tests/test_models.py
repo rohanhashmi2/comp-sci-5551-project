@@ -186,3 +186,21 @@ def test_inspection_result_outcome_check_constraint(store_a):
     )
     with pytest.raises(IntegrityError), transaction.atomic():
         result.save()
+
+
+@pytest.mark.django_db
+def test_inspection_result_severity_check_constraint(store_a):
+    inspection = Inspection.objects.create(
+        store=store_a, scheduled_for=timezone.now() + timedelta(days=1)
+    )
+    item = ChecklistItem.objects.create(
+        code="XX-01", title="Check", description="…", ordering=1
+    )
+    result = InspectionResult(
+        inspection=inspection,
+        checklist_item=item,
+        outcome=InspectionResult.Outcome.FAIL,
+        severity="BOGUS",
+    )
+    with pytest.raises(IntegrityError), transaction.atomic():
+        result.save()

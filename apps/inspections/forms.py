@@ -110,9 +110,7 @@ class InspectionResultForm(forms.ModelForm):
         if outcome == InspectionResult.Outcome.FAIL:
 
             if not severity:
-                self.add_error(
-                    "severity", "A severity is required when an item fails."
-                )
+                self.add_error("severity", "A severity is required when an item fails.")
 
             if not comment:
                 self.add_error("comment", "A comment is required when an item fails.")
