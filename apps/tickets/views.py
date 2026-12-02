@@ -1,6 +1,9 @@
+import csv
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -9,9 +12,11 @@ from django.views.generic import ListView
 
 from apps.accounts.models import User
 from apps.common.mixins import InspectorRequiredMixin, OwnerRequiredMixin
+from apps.notifications.services import notify_evidence_reviewed
 
-from .forms import EvidenceForm, EvidenceReviewForm
+from .forms import EvidenceForm, EvidenceReviewForm, TicketReportForm
 from .models import Evidence, Ticket
+from .reports import build_ticket_report
 
 TEMPLATE_NAME = "tickets/ticket_detail.html"
 
@@ -94,6 +99,53 @@ class EvidenceReviewQueueView(LoginRequiredMixin, InspectorRequiredMixin, ListVi
         )
 
 
+class InspectorTicketReportView(LoginRequiredMixin, InspectorRequiredMixin, View):
+    """Story 20: tickets raised against tickets resolved, per store.
+
+    ``?start=`` and ``?end=`` (ISO dates, both optional) limit the report
+    to tickets raised in that period; ``?format=csv`` returns the same
+    figures as a downloadable CSV file.
+    """
+
+    template_name = "tickets/ticket_report.html"
+
+    def get(self, request):
+        params = request.GET.copy()
+        wants_csv = params.pop("format", [""])[-1] == "csv"
+        form = TicketReportForm(params or None)
+
+        report = None
+        start = end = None
+        if not form.is_bound or form.is_valid():
+            if form.is_bound:
+                start, end = form.cleaned_data["start"], form.cleaned_data["end"]
+            report = build_ticket_report(request.user, start, end)
+            if wants_csv:
+                return self._csv_response(report, start, end)
+
+        params["format"] = "csv"
+        return render(
+            request,
+            self.template_name,
+            {
+                "form": form,
+                "report": report,
+                "start": start,
+                "end": end,
+                "csv_query": params.urlencode(),
+            },
+        )
+
+    def _csv_response(self, report, start, end):
+        period = f"{start or 'start'}_to_{end or 'today'}"
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = (
+            f'attachment; filename="ticket-report_{period}.csv"'
+        )
+        csv.writer(response).writerows(report.csv_rows())
+        return response
+
+
 def _review_prefix(evidence):
     return f"review-{evidence.pk}"
 
@@ -169,7 +221,10 @@ class EvidenceCreateView(LoginRequiredMixin, OwnerRequiredMixin, View):
 class EvidenceReviewView(LoginRequiredMixin, InspectorRequiredMixin, View):
     def post(self, request, pk):
         evidence = get_object_or_404(
-            Evidence.objects.visible_to(request.user).select_related("ticket"),
+            Evidence.objects.visible_to(request.user).select_related(
+                "ticket__store__owner",
+                "ticket__inspection_result__checklist_item",
+            ),
             pk=pk,
         )
         ticket = evidence.ticket
@@ -185,6 +240,8 @@ class EvidenceReviewView(LoginRequiredMixin, InspectorRequiredMixin, View):
             if evidence.review_status == Evidence.ReviewStatus.ACCEPTED:
                 ticket.status = Ticket.Status.RESOLVED
                 ticket.save(update_fields=["status"])
+        # US-23: emailed only after the review is committed.
+        notify_evidence_reviewed(request, evidence)
         messages.success(
             request, f"Evidence {evidence.get_review_status_display().lower()}."
         )

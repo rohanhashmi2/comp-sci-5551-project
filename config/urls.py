@@ -11,6 +11,7 @@ urlpatterns = [
     path("stores/", include("apps.stores.urls")),
     path("inspections/", include("apps.inspections.urls")),
     path("tickets/", include("apps.tickets.urls")),
+    path("notifications/", include("apps.notifications.urls")),
     path("", HomeView.as_view(), name="home"),
 ]
 

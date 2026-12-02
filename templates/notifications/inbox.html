@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Email inbox — InspectIQ{% endblock %}
+
+{% block content %}
+<header class="iq-page-head">
+    <h1>Email inbox</h1>
+</header>
+
+{% if notifications %}
+<ul class="iq-inbox">
+    {% for notification in notifications %}
+    <li>
+        <dl class="iq-letterhead">
+            <dt>From</dt>
+            <dd>InspectIQ Food Safety</dd>
+            <dt>To</dt>
+            <dd>{{ notification.to_email }}</dd>
+            <dt>Date</dt>
+            <dd>{{ notification.sent_at|date:"Y-m-d H:i" }}</dd>
+            <dt>Subject</dt>
+            <dd>{{ notification.subject }}</dd>
+        </dl>
+        <pre class="iq-email-body">{{ notification.body|urlize }}</pre>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<div class="iq-empty">
+    <p class="iq-empty__headline">No emails yet.</p>
+    <p class="iq-empty__sub">An email appears here when a ticket is issued against your store or when your evidence is reviewed.</p>
+</div>
+{% endif %}
+
+<p class="iq-foot-actions">
+    <a href="{% url 'accounts:owner_dashboard' %}">Dashboard</a>
+    <span aria-hidden="true">·</span>
+    <a href="{% url 'tickets:owner_ticket_list' %}">Open tickets</a>
+</p>
+{% endblock %}

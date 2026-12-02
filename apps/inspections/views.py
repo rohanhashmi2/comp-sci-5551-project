@@ -9,6 +9,7 @@ from django.views import View
 from django.views.generic import CreateView
 
 from apps.common.mixins import InspectorRequiredMixin
+from apps.notifications.services import notify_tickets_issued
 from apps.tickets.models import Ticket
 
 from . import transitions
@@ -117,6 +118,7 @@ class InspectionConductView(LoginRequiredMixin, InspectorRequiredMixin, View):
                 },
             )
 
+        issued = []
         with transaction.atomic():
             for form, item in zip(formset.forms, active):
                 result = InspectionResult.objects.create(
@@ -136,19 +138,23 @@ class InspectionConductView(LoginRequiredMixin, InspectorRequiredMixin, View):
                     result.outcome == InspectionResult.Outcome.FAIL
                     and not result.corrected_on_site
                 ):
-                    Ticket.objects.create(
-                        inspection=inspection,
-                        inspection_result=result,
-                        store=inspection.store,
-                        created_by=request.user,
-                        title=f"Failed Inspection Item: {item.code}",
-                        description=result.comment,
+                    issued.append(
+                        Ticket.objects.create(
+                            inspection=inspection,
+                            inspection_result=result,
+                            store=inspection.store,
+                            created_by=request.user,
+                            title=f"Failed Inspection Item: {item.code}",
+                            description=result.comment,
+                        )
                     )
 
             transitions.apply(inspection, "begin")
             inspection.started_at = timezone.now()
             inspection.save(update_fields=["status", "started_at"])
 
+        # US-23: emailed only after the transaction commits.
+        notify_tickets_issued(request, inspection, issued)
         messages.success(request, "Inspection recorded.")
         return redirect("accounts:inspector_dashboard")
 
