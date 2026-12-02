@@ -1,0 +1,17 @@
+{% autoescape off %}Hello {{ recipient.email }},
+
+The inspector has reviewed the evidence you submitted for Ticket #{{ ticket.pk }} at {{ ticket.store.name }} ({{ ticket.inspection_result.checklist_item.code }} {{ ticket.inspection_result.checklist_item.title }}).
+
+Decision: {% if accepted %}Accepted{% else %}Rejected{% endif %}
+{% if accepted %}
+The violation is resolved and the ticket is closed out. No further action is needed.
+{% else %}
+Inspector's comment: {{ evidence.reviewer_comment }}
+
+The ticket remains open. Please submit new evidence before the deadline ({{ ticket.inspection_result.deadline|date:"Y-m-d" }}).
+{% endif %}
+View ticket: {{ url }}
+
+InspectIQ Food Safety
+(Simulated email: this message was not delivered to a real mailbox.)
+{% endautoescape %}

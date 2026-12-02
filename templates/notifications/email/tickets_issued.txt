@@ -1,0 +1,13 @@
+{% autoescape off %}Hello {{ recipient.email }},
+
+An inspection of {{ store.name }} on {{ inspection.scheduled_for|date:"Y-m-d" }} found {{ tickets|length }} violation{{ tickets|length|pluralize }}. A ticket has been issued for each one:
+{% for entry in tickets %}{% with ticket=entry.ticket result=entry.ticket.inspection_result %}
+- Ticket #{{ ticket.pk }}: {{ result.checklist_item.code }} {{ result.checklist_item.title }}{% if result.severity %} ({{ result.get_severity_display }}){% endif %}
+  Correct by: {{ result.deadline|date:"Y-m-d" }}
+  View ticket: {{ entry.url }}
+{% endwith %}{% endfor %}
+Upload a photo of each fix on its ticket page so the inspector can review it.
+
+InspectIQ Food Safety
+(Simulated email: this message was not delivered to a real mailbox.)
+{% endautoescape %}

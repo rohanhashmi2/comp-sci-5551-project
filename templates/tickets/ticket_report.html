@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+
+{% block title %}Ticket report — InspectIQ{% endblock %}
+
+{% block content %}
+<header class="iq-page-head">
+    <h1>Ticket report</h1>
+    {% if report and report.rows %}
+    <a href="?{{ csv_query }}" class="btn btn-outline-primary btn-sm">Download CSV</a>
+    {% endif %}
+</header>
+
+<form method="get" class="iq-report-filter" aria-label="Report period">
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">
+        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+    </div>
+    {% endif %}
+    {% bootstrap_field form.start show_label=True %}
+    {% bootstrap_field form.end show_label=True %}
+    <button type="submit" class="btn btn-primary">Generate report</button>
+</form>
+
+{% if report %}
+<p class="iq-section-title">
+    Tickets raised
+    {% if start and end %}from {{ start|date:"Y-m-d" }} to {{ end|date:"Y-m-d" }}
+    {% elif start %}since {{ start|date:"Y-m-d" }}
+    {% elif end %}up to {{ end|date:"Y-m-d" }}
+    {% else %}— all time{% endif %}
+</p>
+
+{% if report.rows %}
+<table class="table iq-report">
+    <thead>
+        <tr>
+            <th scope="col">Store</th>
+            <th scope="col" class="text-end">Raised</th>
+            <th scope="col" class="text-end">Resolved</th>
+            <th scope="col" class="text-end">Still open</th>
+            <th scope="col" class="text-end">Overdue</th>
+            <th scope="col" class="text-end">Resolution rate</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for row in report.rows %}
+        <tr>
+            <th scope="row">{{ row.store_name }}</th>
+            <td class="text-end iq-num">{{ row.raised }}</td>
+            <td class="text-end iq-num">{{ row.resolved }}</td>
+            <td class="text-end iq-num">{{ row.still_open }}</td>
+            <td class="text-end iq-num">{% if row.overdue %}<span class="iq-chip iq-chip--stamp">{{ row.overdue }}</span>{% else %}0{% endif %}</td>
+            <td class="text-end iq-num">{{ row.resolution_rate }}%</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+        <tr class="iq-report__totals">
+            <th scope="row">{{ report.totals.store_name }}</th>
+            <td class="text-end iq-num">{{ report.totals.raised }}</td>
+            <td class="text-end iq-num">{{ report.totals.resolved }}</td>
+            <td class="text-end iq-num">{{ report.totals.still_open }}</td>
+            <td class="text-end iq-num">{{ report.totals.overdue }}</td>
+            <td class="text-end iq-num">{{ report.totals.resolution_rate }}%</td>
+        </tr>
+    </tfoot>
+</table>
+<p class="text-muted small">
+    Each ticket raised in the period is counted by its status today. Resolved
+    means the owner's evidence was accepted; overdue means still open after
+    its correction deadline.
+</p>
+{% else %}
+<div class="iq-empty">
+    <p class="iq-empty__headline">No tickets were raised in this period.</p>
+    <p class="iq-empty__sub">Choose a wider period, or clear both dates to report on every ticket.</p>
+</div>
+{% endif %}
+{% endif %}
+
+<p class="iq-foot-actions">
+    <a href="{% url 'accounts:inspector_dashboard' %}">Dashboard</a>
+    <span aria-hidden="true">·</span>
+    <a href="{% url 'tickets:overdue' %}">Overdue tickets</a>
+</p>
+{% endblock %}

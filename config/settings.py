@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "apps.stores.apps.StoresConfig",
     "apps.inspections.apps.InspectionsConfig",
     "apps.tickets.apps.TicketsConfig",
+    "apps.notifications.apps.NotificationsConfig",
 ]
 
 MIDDLEWARE = [
@@ -107,3 +108,13 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Story 23: email notifications are simulated. The file-based backend
+# writes each message to EMAIL_FILE_PATH instead of contacting a mail
+# server, and the owner also reads a copy in the in-app inbox. Not read
+# from .env on purpose, so no configuration can turn on real delivery.
+# pytest-django swaps in the in-memory backend during tests.
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / "sent_emails"
+# .invalid is a reserved top-level domain (RFC 2606): never routable.
+DEFAULT_FROM_EMAIL = "InspectIQ Food Safety <notifications@inspectiq.invalid>"

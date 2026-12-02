@@ -22,7 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APPS = ("accounts", "stores", "inspections", "tickets", "common")
+APPS = ("accounts", "stores", "inspections", "tickets", "notifications", "common")
 
 # Collapse duplicate git identities. Add aliases here as new teammate
 # machines appear in the log with different committer names.

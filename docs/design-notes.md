@@ -62,6 +62,11 @@ below rests on the answers. If any of these change, expect ripple effects.
 9. **Overdue tickets get a dashboard flag only** — no automated escalation,
    no email, no state change when a deadline passes.
 10. **No email notifications in MVP scope** — everything is in-app.
+    *Revised in Sprint 3 (Story 23):* email is **simulated**. Owners get an
+    email when tickets are issued and when evidence is reviewed, but the
+    file-based `EMAIL_BACKEND` writes each message to `sent_emails/` and
+    the owner reads a copy in the in-app inbox (`/notifications/`). No
+    message reaches a mail server.
 11. **Photos are required on every failed checklist item** — no
     exceptions for "documentary" failures like missing certificates.
 12. **Inspector sets each deadline freely** — no severity-to-deadline

@@ -896,3 +896,46 @@ form textarea:focus-visible {
         gap: 8px;
     }
 }
+
+/* --- Ticket report (Story 20) -------------------------------- */
+
+.iq-report-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 16px;
+    margin-bottom: 8px;
+}
+.iq-report-filter > .alert { flex-basis: 100%; }
+.iq-report-filter .mb-3 { min-width: 180px; }
+.iq-report-filter > .btn { margin-bottom: 1rem; }
+
+.iq-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+.iq-report thead th {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.iq-report__totals > * {
+    border-top: 2px solid var(--iq-rule);
+    font-weight: 600;
+}
+
+/* --- Simulated email inbox (Story 23) ------------------------ */
+
+.iq-inbox { list-style: none; margin: 0 0 32px 0; padding: 0; }
+.iq-inbox > li { margin-bottom: 32px; }
+.iq-inbox .iq-letterhead { margin-bottom: 12px; }
+.iq-email-body {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    white-space: pre-wrap;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--iq-rule-faint);
+    background: #fff;
+}

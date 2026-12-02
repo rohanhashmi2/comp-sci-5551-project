@@ -45,3 +45,32 @@ class EvidenceReviewForm(forms.ModelForm):
                 ),
             )
         return cleaned_data
+
+
+class TicketReportForm(forms.Form):
+    """Story 20: optional period for the inspector ticket report.
+
+    Both dates are optional; leaving one empty leaves that end of the
+    period open, so an empty form reports on every ticket.
+    """
+
+    start = forms.DateField(
+        label="From",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    end = forms.DateField(
+        label="To",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start, end = cleaned_data.get("start"), cleaned_data.get("end")
+        if start and end and start > end:
+            raise forms.ValidationError(
+                "The start date must be on or before the end date.",
+                code="start_after_end",
+            )
+        return cleaned_data

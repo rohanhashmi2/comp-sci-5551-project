@@ -29,6 +29,9 @@
                 {% if request.user.is_authenticated %}
                     {% if request.user.role == "INSPECTOR" %}
                         <li><a href="{% url 'stores:list' %}">Stores</a></li>
+                        <li><a href="{% url 'tickets:report' %}">Ticket report</a></li>
+                    {% else %}
+                        <li><a href="{% url 'notifications:inbox' %}">Email inbox</a></li>
                     {% endif %}
                     <li class="iq-strip__user">{{ request.user.email }}</li>
                     <li>
