@@ -11,8 +11,12 @@ from dataclasses import dataclass
 
 from django.db.models import Count, Q
 from django.utils import timezone
+from django.db.models.functions import TruncMonth
+
 
 from .models import Ticket
+from apps.inspections.models import InspectionResult
+
 
 # A ticket counts as resolved once accepted evidence closes it out.
 RESOLVED_STATUSES = (Ticket.Status.RESOLVED, Ticket.Status.CLOSED)
@@ -114,3 +118,196 @@ def build_ticket_report(user, start=None, end=None):
         overdue=sum(row.overdue for row in rows),
     )
     return TicketReport(rows=rows, totals=totals)
+
+
+# Story 21 Code Below
+
+@dataclass(frozen=True)
+class OwnerSummary:
+    raised: int
+    resolved: int
+    open_count: int
+    overdue: int
+    critical: int
+    non_critical: int
+
+    @property
+    def resolution_rate(self):
+        if not self.raised:
+            return 0
+        return round((self.resolved / self.raised) * 100)
+
+
+@dataclass(frozen=True)
+class StoreRow:
+    store_name: str
+    raised: int
+    resolved: int
+    open_count: int
+    overdue: int
+
+    @property
+    def resolution_rate(self):
+        if not self.raised:
+            return 0
+        return round((self.resolved / self.raised) * 100)
+
+
+@dataclass(frozen=True)
+class TrendRow:
+    month: str
+    raised: int
+    resolved: int
+
+
+@dataclass(frozen=True)
+class SeverityRow:
+    month: str
+    critical: int
+    non_critical: int
+
+
+@dataclass(frozen=True)
+class OwnerTicketReport:
+    summary: OwnerSummary
+    stores: list
+    trends: list
+    severity_trends: list
+
+def build_owner_ticket_report(user, start=None, end=None):
+    tickets = Ticket.objects.visible_to(user)
+
+    if start:
+        tickets = tickets.filter(created_at__date__gte=start)
+
+    if end:
+        tickets = tickets.filter(created_at__date__lte=end)
+
+    summary = OwnerSummary(
+        raised=tickets.count(),
+
+        resolved=tickets.filter(
+            status__in=RESOLVED_STATUSES
+        ).count(),
+
+        open_count=tickets.exclude(
+            status__in=RESOLVED_STATUSES
+        ).count(),
+
+        overdue=tickets.filter(
+            status=Ticket.Status.OPEN,
+            inspection_result__deadline__lt=timezone.localdate(),
+        ).count(),
+
+        critical=tickets.filter(
+            inspection_result__severity=
+            InspectionResult.Severity.CRITICAL
+        ).count(),
+
+        non_critical=tickets.filter(
+            inspection_result__severity=
+            InspectionResult.Severity.NON_CRITICAL
+        ).count(),
+    )
+
+    store_rows = [
+        StoreRow(
+            store_name=row["store__name"],
+            raised=row["raised"],
+            resolved=row["resolved"],
+            open_count=row["open_count"],
+            overdue=row["overdue"],
+        )
+        for row in (
+            tickets.values("store__name")
+            .annotate(
+                raised=Count("id"),
+
+                resolved=Count(
+                    "id",
+                    filter=Q(
+                        status__in=RESOLVED_STATUSES
+                    ),
+                ),
+
+                open_count=Count(
+                    "id",
+                    filter=~Q(
+                        status__in=RESOLVED_STATUSES
+                    ),
+                ),
+
+                overdue=Count(
+                    "id",
+                    filter=Q(
+                        status=Ticket.Status.OPEN,
+                        inspection_result__deadline__lt=timezone.localdate(),
+                    ),
+                ),
+            )
+            .order_by("store__name")
+        )
+    ]
+
+    trend_rows = [
+        TrendRow(
+            month=row["month"].strftime("%Y-%m"),
+            raised=row["raised"],
+            resolved=row["resolved"],
+        )
+        for row in (
+            tickets.annotate(
+                month=TruncMonth("created_at")
+            )
+            .values("month")
+            .annotate(
+                raised=Count("id"),
+
+                resolved=Count(
+                    "id",
+                    filter=Q(
+                        status__in=RESOLVED_STATUSES
+                    ),
+                ),
+            )
+            .order_by("month")
+        )
+    ]
+
+    severity_rows = [
+        SeverityRow(
+            month=row["month"].strftime("%Y-%m"),
+            critical=row["critical"],
+            non_critical=row["non_critical"],
+        )
+        for row in (
+            tickets.annotate(
+                month=TruncMonth("created_at")
+            )
+            .values("month")
+            .annotate(
+                critical=Count(
+                    "id",
+                    filter=Q(
+                        inspection_result__severity=
+                        InspectionResult.Severity.CRITICAL
+                    ),
+                ),
+                non_critical=Count(
+                    "id",
+                    filter=Q(
+                        inspection_result__severity=
+                        InspectionResult.Severity.NON_CRITICAL
+                    ),
+                ),
+            )
+            .order_by("month")
+        )
+    ]
+
+    return OwnerTicketReport(
+        summary=summary,
+        stores=store_rows,
+        trends=trend_rows,
+        severity_trends=severity_rows,
+    )

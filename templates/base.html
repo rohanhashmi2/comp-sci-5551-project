@@ -28,10 +28,41 @@
                 {% block nav_items %}
                 {% if request.user.is_authenticated %}
                     {% if request.user.role == "INSPECTOR" %}
-                        <li><a href="{% url 'stores:list' %}">Stores</a></li>
-                        <li><a href="{% url 'tickets:report' %}">Ticket report</a></li>
+
+                    <li class="iq-dropdown">
+                        <a href="{% url 'stores:list' %}">
+                            Stores
+                        </a>
+
+                        <ul class="iq-dropdown-menu">
+                            {% for store in nav_stores %}
+                                <li>
+                                    <a href="{% url 'stores:history' store.pk %}">
+                                        {{ store.name }}
+                                    </a>
+                                </li>
+                            {% empty %}
+                                <li>
+                                    <span>No stores available</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'tickets:report' %}">
+                            Ticket report
+                        </a>
+                    </li>
+
                     {% else %}
-                        <li><a href="{% url 'notifications:inbox' %}">Email inbox</a></li>
+
+                    <li>
+                        <a href="{% url 'notifications:inbox' %}">
+                            Email inbox
+                        </a>
+                    </li>
+
                     {% endif %}
                     <li class="iq-strip__user">{{ request.user.email }}</li>
                     <li>

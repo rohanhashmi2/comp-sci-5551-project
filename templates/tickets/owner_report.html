@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+
+{% block title %}Owner compliance report — InspectIQ{% endblock %}
+
+{% block content %}
+
+<header class="iq-page-head">
+    <h1>Ticket Report</h1>
+</header>
+
+<form method="get" class="iq-report-filter" aria-label="Report period">
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">
+        {% for error in form.non_field_errors %}
+            {{ error }}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% bootstrap_field form.start show_label=True %}
+    {% bootstrap_field form.end show_label=True %}
+
+    <button type="submit" class="btn btn-primary">
+        Generate report
+    </button>
+</form>
+
+{% if report %}
+
+<p class="iq-section-title">
+    Ticket compliance summary
+
+    {% if start and end %}
+        from {{ start|date:"Y-m-d" }} to {{ end|date:"Y-m-d" }}
+    {% elif start %}
+        since {{ start|date:"Y-m-d" }}
+    {% elif end %}
+        up to {{ end|date:"Y-m-d" }}
+    {% else %}
+        — all time
+    {% endif %}
+</p>
+
+<h2>Summary</h2>
+
+<table class="table iq-report">
+    <tbody>
+        <tr>
+            <th scope="row">Tickets Raised</th>
+            <td class="text-end">{{ report.summary.raised }}</td>
+        </tr>
+
+        <tr>
+            <th scope="row">Resolved Tickets</th>
+            <td class="text-end">{{ report.summary.resolved }}</td>
+        </tr>
+
+        <tr>
+            <th scope="row">Open Tickets</th>
+            <td class="text-end">{{ report.summary.open_count }}</td>
+        </tr>
+
+        <tr>
+            <th scope="row">Overdue Tickets</th>
+            <td class="text-end">{{ report.summary.overdue }}</td>
+        </tr>
+
+        <tr>
+            <th scope="row">Critical Tickets</th>
+            <td class="text-end">{{ report.summary.critical }}</td>
+        </tr>
+
+        <tr>
+            <th scope="row">Non-Critical Tickets</th>
+            <td class="text-end">{{ report.summary.non_critical }}</td>
+        </tr>
+
+        <tr>
+            <th scope="row">Resolution Rate</th>
+            <td class="text-end">
+                {{ report.summary.resolution_rate }}%
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Store Breakdown</h2>
+
+<table class="table iq-report">
+    <thead>
+        <tr>
+            <th scope="col">Store</th>
+            <th scope="col" class="text-end">Raised</th>
+            <th scope="col" class="text-end">Resolved</th>
+            <th scope="col" class="text-end">Open</th>
+            <th scope="col" class="text-end">Overdue</th>
+            <th scope="col" class="text-end">Resolution Rate</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for store in report.stores %}
+        <tr>
+            <th scope="row">{{ store.store_name }}</th>
+            <td class="text-end">{{ store.raised }}</td>
+            <td class="text-end">{{ store.resolved }}</td>
+            <td class="text-end">{{ store.open_count }}</td>
+            <td class="text-end">{{ store.overdue }}</td>
+            <td class="text-end">{{ store.resolution_rate }}%</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h2>Monthly Ticket Trend</h2>
+
+<table class="table iq-report">
+    <thead>
+        <tr>
+            <th scope="col">Month</th>
+            <th scope="col" class="text-end">Raised</th>
+            <th scope="col" class="text-end">Resolved</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for row in report.trends %}
+        <tr>
+            <th scope="row">{{ row.month }}</th>
+            <td class="text-end">{{ row.raised }}</td>
+            <td class="text-end">{{ row.resolved }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h2>Severity Trend</h2>
+
+<table class="table iq-report">
+    <thead>
+        <tr>
+            <th scope="col">Month</th>
+            <th scope="col" class="text-end">Critical</th>
+            <th scope="col" class="text-end">Non-Critical</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for row in report.severity_trends %}
+        <tr>
+            <th scope="row">{{ row.month }}</th>
+            <td class="text-end">{{ row.critical }}</td>
+            <td class="text-end">{{ row.non_critical }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% else %}
+
+<div class="iq-empty">
+    <p class="iq-empty__headline">
+        No tickets were found for the selected period.
+    </p>
+
+    <p class="iq-empty__sub">
+        Choose a wider period, or clear both dates.
+    </p>
+</div>
+
+{% endif %}
+
+<p class="iq-foot-actions">
+    <a href="{% url 'accounts:owner_dashboard' %}">
+        Dashboard
+    </a>
+</p>
+
+{% endblock %}

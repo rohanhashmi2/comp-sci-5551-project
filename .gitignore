@@ -15,6 +15,5 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
-
 # Story 23: simulated emails written by the file-based backend
 sent_emails/

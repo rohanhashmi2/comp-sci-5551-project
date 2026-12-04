@@ -81,7 +81,7 @@ p { margin-top: 0; }
 .iq-strip a { color: var(--iq-paper); text-decoration: none; }
 .iq-strip a:hover { color: var(--iq-stamp); }
 .iq-strip__brand { font-weight: 600; letter-spacing: 0.14em; }
-.iq-strip__nav ul {
+.iq-strip__nav > ul {
     list-style: none;
     padding: 0;
     margin: 0;
@@ -102,6 +102,62 @@ p { margin-top: 0; }
     cursor: pointer;
 }
 .iq-strip form button:hover { color: var(--iq-stamp); }
+
+
+/* --- Store menu dropdown ------------------------- */
+
+.iq-dropdown {
+ position: relative;
+}
+
+.iq-dropdown-menu {
+
+display: none;
+
+position: absolute;
+top: 100%;
+left: 0;
+
+width: 240px;
+
+margin: 0;
+padding: 8px 0;
+
+list-style: none;
+
+background: var(--iq-paper);
+border: 2px solid var(--iq-rule);
+
+z-index: 1000;
+}
+
+.iq-dropdown:hover > .iq-dropdown-menu {
+ display: block !important;
+}
+
+.iq-dropdown-menu li {
+ display: block;
+ width: 100%;
+}
+
+.iq-dropdown-menu a {
+ display: block;
+ width: 100%;
+
+ padding: 10px 16px;
+
+ color: var(--iq-ink) !important;
+ text-decoration: none !important;
+
+ font-family: "IBM Plex Sans", system-ui, sans-serif;
+
+ box-sizing: border-box;
+}
+
+.iq-dropdown-menu a:hover {
+ background: #f0eee7;
+ color: var(--iq-stamp) !important;
+}
 
 /* --- Container ------------------------------------------------ */
 
