@@ -10,13 +10,12 @@ means "raised in the period and resolved by now".
 from dataclasses import dataclass
 
 from django.db.models import Count, Q
-from django.utils import timezone
 from django.db.models.functions import TruncMonth
+from django.utils import timezone
 
-
-from .models import Ticket
 from apps.inspections.models import InspectionResult
 
+from .models import Ticket
 
 # A ticket counts as resolved once accepted evidence closes it out.
 RESOLVED_STATUSES = (Ticket.Status.RESOLVED, Ticket.Status.CLOSED)

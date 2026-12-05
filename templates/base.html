@@ -58,6 +58,12 @@
                     {% else %}
 
                     <li>
+                        <a href="{% url 'tickets:owner_report' %}">
+                            Ticket report
+                        </a>
+                    </li>
+
+                    <li>
                         <a href="{% url 'notifications:inbox' %}">
                             Email inbox
                         </a>

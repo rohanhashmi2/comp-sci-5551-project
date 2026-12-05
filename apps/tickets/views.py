@@ -9,7 +9,6 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 from django.views.generic import ListView
-from django.utils.dateparse import parse_date
 
 from apps.accounts.models import User
 from apps.common.mixins import InspectorRequiredMixin, OwnerRequiredMixin
@@ -17,8 +16,7 @@ from apps.notifications.services import notify_evidence_reviewed
 
 from .forms import EvidenceForm, EvidenceReviewForm, TicketReportForm
 from .models import Evidence, Ticket
-from .reports import build_ticket_report
-from .reports import build_owner_ticket_report
+from .reports import build_owner_ticket_report, build_ticket_report
 
 TEMPLATE_NAME = "tickets/ticket_detail.html"
 
@@ -251,7 +249,7 @@ class EvidenceReviewView(LoginRequiredMixin, InspectorRequiredMixin, View):
 
 # Story 21 Code below
 class OwnerTicketReportView(LoginRequiredMixin, OwnerRequiredMixin, View):
- 
+
     template_name = "tickets/owner_report.html"
 
     def get(self, request):

@@ -9,7 +9,7 @@
     <h1>Ticket Report</h1>
 </header>
 
-<form method="get" class="iq-report-filter" aria-label="Report period">
+<form method="get" aria-label="Report period">
 
     {% if form.non_field_errors %}
     <div class="alert alert-danger" role="alert">
@@ -45,42 +45,76 @@
 
 <h2>Summary</h2>
 
-<table class="table iq-report">
+<table class="table">
     <tbody>
         <tr>
             <th scope="row">Tickets Raised</th>
-            <td class="text-end">{{ report.summary.raised }}</td>
+            <td class="text-end">
+            {% if report.summary.raised == 0 %}
+            None
+            {% else %}
+            {{ report.summary.raised }}
+            {% endif %}
+            </td>
         </tr>
-
         <tr>
             <th scope="row">Resolved Tickets</th>
-            <td class="text-end">{{ report.summary.resolved }}</td>
+            <td class="text-end">
+            {% if report.summary.resolved == 0 %}
+            None
+            {% else %}
+            {{ report.summary.resolved }}
+            {% endif %}
+            </td>
         </tr>
-
         <tr>
             <th scope="row">Open Tickets</th>
-            <td class="text-end">{{ report.summary.open_count }}</td>
+            <td class="text-end">
+            {% if report.summary.open_count == 0 %}
+            None
+            {% else %}
+            {{ report.summary.open_count }}
+            {% endif %}
+            </td>
         </tr>
-
         <tr>
             <th scope="row">Overdue Tickets</th>
-            <td class="text-end">{{ report.summary.overdue }}</td>
+            <td class="text-end">
+            {% if report.summary.overdue == 0 %}
+            None
+            {% else %}
+            {{ report.summary.overdue }}
+            {% endif %}
+            </td>
         </tr>
-
         <tr>
             <th scope="row">Critical Tickets</th>
-            <td class="text-end">{{ report.summary.critical }}</td>
+            <td class="text-end">
+            {% if report.summary.critical == 0 %}
+            None
+            {% else %}
+            {{ report.summary.critical }}
+            {% endif %}
+            </td>
         </tr>
-
         <tr>
             <th scope="row">Non-Critical Tickets</th>
-            <td class="text-end">{{ report.summary.non_critical }}</td>
+            <td class="text-end">
+            {% if report.summary.non_critical == 0 %}
+            None
+            {% else %}
+            {{ report.summary.non_critical }}
+            {% endif %}
+            </td>
         </tr>
-
         <tr>
             <th scope="row">Resolution Rate</th>
             <td class="text-end">
-                {{ report.summary.resolution_rate }}%
+            {% if report.summary.resolution_rate == 0 %}
+            None
+            {% else %}
+            {{ report.summary.resolution_rate }}%
+            {% endif %}
             </td>
         </tr>
     </tbody>
@@ -88,7 +122,7 @@
 
 <h2>Store Breakdown</h2>
 
-<table class="table iq-report">
+<table class="table">
     <thead>
         <tr>
             <th scope="col">Store</th>
@@ -104,11 +138,45 @@
         {% for store in report.stores %}
         <tr>
             <th scope="row">{{ store.store_name }}</th>
-            <td class="text-end">{{ store.raised }}</td>
-            <td class="text-end">{{ store.resolved }}</td>
-            <td class="text-end">{{ store.open_count }}</td>
-            <td class="text-end">{{ store.overdue }}</td>
-            <td class="text-end">{{ store.resolution_rate }}%</td>
+            <td class="text-end">
+            {% if store.raised == 0 %}
+            None
+            {% else %}
+            {{ store.raised }}
+            {% endif %}
+            </td>
+
+            <td class="text-end">
+            {% if store.resolved == 0 %}
+            None
+            {% else %}
+            {{ store.resolved }}
+            {% endif %}
+            </td>
+
+            <td class="text-end">
+            {% if store.open_count == 0 %}
+            None
+            {% else %}
+            {{ store.open_count }}
+            {% endif %}
+            </td>
+
+            <td class="text-end">
+            {% if store.overdue == 0 %}
+            None
+            {% else %}
+            {{ store.overdue }}
+            {% endif %}
+            </td>
+
+            <td class="text-end">
+            {% if store.resolution_rate == 0 %}
+            None
+            {% else %}
+            {{ store.resolution_rate }}%
+            {% endif %}
+            </td>
         </tr>
         {% endfor %}
     </tbody>
@@ -116,7 +184,7 @@
 
 <h2>Monthly Ticket Trend</h2>
 
-<table class="table iq-report">
+<table class="table">
     <thead>
         <tr>
             <th scope="col">Month</th>
@@ -138,7 +206,7 @@
 
 <h2>Severity Trend</h2>
 
-<table class="table iq-report">
+<table class="table">
     <thead>
         <tr>
             <th scope="col">Month</th>

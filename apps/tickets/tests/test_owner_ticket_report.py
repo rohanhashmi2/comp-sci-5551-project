@@ -12,7 +12,6 @@ from apps.tickets.models import Ticket
 from .conftest import FAIL, PASS
 from .helpers import make_inspection
 
-
 REPORT_URL = reverse("tickets:owner_report")
 
 
@@ -153,3 +152,24 @@ def test_ac21_03_report_returns_zero_ticket_information_when_no_tickets(
     assert report.summary.overdue == 0
 
     assert report.stores == []
+
+@pytest.mark.django_db
+def test_ac21_04_inspector_cannot_open_owner_ticket_report(
+    logged_in_inspector,
+):
+    """
+    AC 21.4 — Inspector cannot access owner ticket report
+
+    Given an inspector is logged in
+
+    When the inspector requests the owner ticket report
+
+    Then access is denied and the inspector is redirected
+    """
+
+    response = logged_in_inspector.get(
+        reverse("tickets:owner_report")
+    )
+
+    assert response.status_code == 302
+    assert response.url == reverse("home")

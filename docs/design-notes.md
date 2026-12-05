@@ -928,6 +928,8 @@ Utilities also in the sheet: `.iq-section-rule` (horizontal rule), `.iq-sr-only`
 `.iq-ticket__details` Displays ticket metadata: store, received date, and correction deadline.
 `.iq-ticket__photo` 	
 Provides spacing and layout for the inspection photo attached to a ticket.
+`.iq-dropdown` Used for :hover functionality for store list in navbar.
+`.iq-dropdown-menu` Used for :hover functionality for store list in navbar.
 
 ### 14.5 What your stories will need
 
