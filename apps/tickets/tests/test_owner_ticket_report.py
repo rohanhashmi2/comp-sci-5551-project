@@ -36,9 +36,7 @@ def owner_store_tickets(owner, inspector, items):
         ).tickets.order_by("pk")
     )
 
-    Ticket.objects.filter(pk=tickets[0].pk).update(
-        status=Ticket.Status.RESOLVED
-    )
+    Ticket.objects.filter(pk=tickets[0].pk).update(status=Ticket.Status.RESOLVED)
 
     return tickets
 
@@ -153,6 +151,7 @@ def test_ac21_03_report_returns_zero_ticket_information_when_no_tickets(
 
     assert report.stores == []
 
+
 @pytest.mark.django_db
 def test_ac21_04_inspector_cannot_open_owner_ticket_report(
     logged_in_inspector,
@@ -167,9 +166,7 @@ def test_ac21_04_inspector_cannot_open_owner_ticket_report(
     Then access is denied and the inspector is redirected
     """
 
-    response = logged_in_inspector.get(
-        reverse("tickets:owner_report")
-    )
+    response = logged_in_inspector.get(reverse("tickets:owner_report"))
 
     assert response.status_code == 302
     assert response.url == reverse("home")

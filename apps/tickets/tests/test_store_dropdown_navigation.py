@@ -80,9 +80,7 @@ def test_ac24_02_store_links_navigate_to_history_page(
 
     assert history_url in content
 
-    history_response = logged_in_inspector.get(
-        history_url
-    )
+    history_response = logged_in_inspector.get(history_url)
 
     assert history_response.status_code == 200
 
@@ -108,10 +106,8 @@ def test_ac24_03_no_stores_available_message(
 
     assert response.status_code == 200
 
-    assert (
-        "No stores available"
-        in response.content.decode()
-    )
+    assert "No stores available" in response.content.decode()
+
 
 @pytest.mark.django_db
 def test_ac24_04_owner_does_not_see_stores_dropdown(
@@ -134,9 +130,7 @@ def test_ac24_04_owner_does_not_see_stores_dropdown(
         owner=owner,
     )
 
-    response = logged_in_owner.get(
-        reverse("accounts:owner_dashboard")
-    )
+    response = logged_in_owner.get(reverse("accounts:owner_dashboard"))
 
     assert response.status_code == 200
 
