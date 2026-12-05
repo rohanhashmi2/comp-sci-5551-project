@@ -16,7 +16,7 @@ from apps.notifications.services import notify_evidence_reviewed
 
 from .forms import EvidenceForm, EvidenceReviewForm, TicketReportForm
 from .models import Evidence, Ticket
-from .reports import build_ticket_report
+from .reports import build_owner_ticket_report, build_ticket_report
 
 TEMPLATE_NAME = "tickets/ticket_detail.html"
 
@@ -246,3 +246,36 @@ class EvidenceReviewView(LoginRequiredMixin, InspectorRequiredMixin, View):
             request, f"Evidence {evidence.get_review_status_display().lower()}."
         )
         return redirect(f"{reverse('tickets:detail', args=[ticket.pk])}#evidence")
+
+
+# Story 21 Code below
+class OwnerTicketReportView(LoginRequiredMixin, OwnerRequiredMixin, View):
+    template_name = "tickets/owner_report.html"
+
+    def get(self, request):
+        form = TicketReportForm(request.GET or None)
+
+        report = None
+        start = end = None
+
+        if not form.is_bound or form.is_valid():
+            if form.is_bound:
+                start = form.cleaned_data["start"]
+                end = form.cleaned_data["end"]
+
+            report = build_owner_ticket_report(
+                request.user,
+                start,
+                end,
+            )
+
+        return render(
+            request,
+            self.template_name,
+            {
+                "form": form,
+                "report": report,
+                "start": start,
+                "end": end,
+            },
+        )
