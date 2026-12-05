@@ -121,6 +121,7 @@ def build_ticket_report(user, start=None, end=None):
 
 # Story 21 Code Below
 
+
 @dataclass(frozen=True)
 class OwnerSummary:
     raised: int
@@ -173,6 +174,7 @@ class OwnerTicketReport:
     trends: list
     severity_trends: list
 
+
 def build_owner_ticket_report(user, start=None, end=None):
     tickets = Ticket.objects.visible_to(user)
 
@@ -184,28 +186,17 @@ def build_owner_ticket_report(user, start=None, end=None):
 
     summary = OwnerSummary(
         raised=tickets.count(),
-
-        resolved=tickets.filter(
-            status__in=RESOLVED_STATUSES
-        ).count(),
-
-        open_count=tickets.exclude(
-            status__in=RESOLVED_STATUSES
-        ).count(),
-
+        resolved=tickets.filter(status__in=RESOLVED_STATUSES).count(),
+        open_count=tickets.exclude(status__in=RESOLVED_STATUSES).count(),
         overdue=tickets.filter(
             status=Ticket.Status.OPEN,
             inspection_result__deadline__lt=timezone.localdate(),
         ).count(),
-
         critical=tickets.filter(
-            inspection_result__severity=
-            InspectionResult.Severity.CRITICAL
+            inspection_result__severity=InspectionResult.Severity.CRITICAL
         ).count(),
-
         non_critical=tickets.filter(
-            inspection_result__severity=
-            InspectionResult.Severity.NON_CRITICAL
+            inspection_result__severity=InspectionResult.Severity.NON_CRITICAL
         ).count(),
     )
 
@@ -221,21 +212,14 @@ def build_owner_ticket_report(user, start=None, end=None):
             tickets.values("store__name")
             .annotate(
                 raised=Count("id"),
-
                 resolved=Count(
                     "id",
-                    filter=Q(
-                        status__in=RESOLVED_STATUSES
-                    ),
+                    filter=Q(status__in=RESOLVED_STATUSES),
                 ),
-
                 open_count=Count(
                     "id",
-                    filter=~Q(
-                        status__in=RESOLVED_STATUSES
-                    ),
+                    filter=~Q(status__in=RESOLVED_STATUSES),
                 ),
-
                 overdue=Count(
                     "id",
                     filter=Q(
@@ -255,18 +239,13 @@ def build_owner_ticket_report(user, start=None, end=None):
             resolved=row["resolved"],
         )
         for row in (
-            tickets.annotate(
-                month=TruncMonth("created_at")
-            )
+            tickets.annotate(month=TruncMonth("created_at"))
             .values("month")
             .annotate(
                 raised=Count("id"),
-
                 resolved=Count(
                     "id",
-                    filter=Q(
-                        status__in=RESOLVED_STATUSES
-                    ),
+                    filter=Q(status__in=RESOLVED_STATUSES),
                 ),
             )
             .order_by("month")
@@ -280,23 +259,19 @@ def build_owner_ticket_report(user, start=None, end=None):
             non_critical=row["non_critical"],
         )
         for row in (
-            tickets.annotate(
-                month=TruncMonth("created_at")
-            )
+            tickets.annotate(month=TruncMonth("created_at"))
             .values("month")
             .annotate(
                 critical=Count(
                     "id",
                     filter=Q(
-                        inspection_result__severity=
-                        InspectionResult.Severity.CRITICAL
+                        inspection_result__severity=InspectionResult.Severity.CRITICAL
                     ),
                 ),
                 non_critical=Count(
                     "id",
                     filter=Q(
-                        inspection_result__severity=
-                        InspectionResult.Severity.NON_CRITICAL
+                        inspection_result__severity=InspectionResult.Severity.NON_CRITICAL
                     ),
                 ),
             )

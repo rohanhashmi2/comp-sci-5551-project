@@ -247,9 +247,9 @@ class EvidenceReviewView(LoginRequiredMixin, InspectorRequiredMixin, View):
         )
         return redirect(f"{reverse('tickets:detail', args=[ticket.pk])}#evidence")
 
+
 # Story 21 Code below
 class OwnerTicketReportView(LoginRequiredMixin, OwnerRequiredMixin, View):
-
     template_name = "tickets/owner_report.html"
 
     def get(self, request):
