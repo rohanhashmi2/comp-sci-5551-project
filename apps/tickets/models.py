@@ -86,7 +86,13 @@ class Ticket(models.Model):
 
     @property
     def is_overdue(self):
-        """Dashboard flag only; no state change (design-notes assumption 9)."""
+        """Dashboard flag only; no state change (design-notes assumption 9).
+
+        A ticket with no deadline has nothing to be overdue against —
+        return False rather than TypeError on the comparison.
+        """
+        if self.deadline is None:
+            return False
         return (
             self.status == Ticket.Status.OPEN and self.deadline < timezone.localdate()
         )

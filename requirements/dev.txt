@@ -6,3 +6,4 @@ pytest-cov==7.1.0
 factory-boy==3.3.3
 black==26.5.1
 ruff==0.16.8
+hypothesis==6.170.28
