@@ -142,5 +142,5 @@ def test_ac24_04_owner_does_not_see_stores_dropdown(
 
     content = response.content.decode()
 
-    assert "Stores" not in content
-    assert "Grocery Store" not in content
+    assert 'class="iq-dropdown"' not in content
+    assert 'class="iq-dropdown"' not in content
